@@ -241,5 +241,8 @@
   },
   "3.1.88": {
     "en": "Fixed BroadLink EU RM Max refresh and Repair failing when a saved-command response has a missing or mismatched remote ID."
+  },
+  "3.1.89": {
+    "en": "Improved BroadLink EU RM Max pairing. Preview can skip a remote with a missing ID when other remotes have verified commands, and explains when the hub credentials needed for cloud control are unavailable."
   }
 }
