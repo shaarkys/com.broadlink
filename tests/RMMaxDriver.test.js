@@ -422,6 +422,54 @@ test('EU pairing previews ten named commands and UI payloads exclude secrets and
   const exposed = JSON.stringify([p.login, p.discovery, preview, result]);
   for (const secret of ['secret-password', 'secret-session', 'private-cookie', 'aabb00', 'aabb09']) assert.equal(exposed.includes(secret), false, secret);
 });
+test('new EU pairing imports only verified commands when one remote has no response ID', async t => {
+  reset();
+  scenario.endpoints = [hub, { ...remote, endpointId: 'missing-id' }, remote];
+  const { driver, logs } = makeDriver();
+  await driver.onInit();
+  const reads = [];
+  let reason = 'missing';
+  t.mock.method(EU.prototype, 'getRemote', async id => {
+    reads.push(id);
+    if (id === 'missing-id') throw Object.assign(Error('private-value'), { code: 'INVALID_CLOUD_RESPONSE', field: 'endpointId', reason });
+    return { endpointId: id, irData: [{ name: 'Power', codeList: [{ code: 'abcd' }] }] };
+  });
+  const pairing = await pair(driver);
+  const preview = await pairing.handlers.cloud_preview({ hubId: 'hub1' });
+  assert.equal(preview.canAdd, true);
+  assert.equal(preview.unverifiedRemotes, 1);
+  assert.equal(preview.retainedCommands, 0);
+  assert.deepEqual(preview.commands.map(command => command.name), ['Remote / Power']);
+  assert.deepEqual(reads, ['missing-id', remote.endpointId]);
+  assert.match(logs.join('\n'), /unverified remotes=1/);
+  const { device } = await pairing.handlers.cloud_complete({ hubId: 'hub1' });
+  const bundle = driver.takePairingBundle(device.store.bootstrapToken, device.data.id);
+  assert.deepEqual(bundle.commands.map(command => command.remoteId), [remote.endpointId]);
+  assert.equal(scenario.cloudSends, 0);
+
+  scenario.endpoints = [hub, scenario.endpoints[1]];
+  const noUsableReplies = await pair(driver);
+  await assert.rejects(noUsableReplies.handlers.cloud_preview({ hubId: 'hub1' }), /endpointId: missing/);
+  reason = 'mismatch';
+  scenario.endpoints.push(remote);
+  const mismatched = await pair(driver);
+  await assert.rejects(mismatched.handlers.cloud_preview({ hubId: 'hub1' }), /endpointId: mismatch/);
+  await assert.rejects(mismatched.handlers.cloud_complete({ hubId: 'hub1' }), /Preview supported/);
+});
+
+test('new EU pairing explains missing hub credentials before reading or adding commands', async t => {
+  reset();
+  scenario.endpoints = [{ ...hub, valid: false }, remote];
+  const { driver, logs } = makeDriver();
+  await driver.onInit();
+  const read = t.mock.method(EU.prototype, 'getRemote', async () => ({ irData: [] }));
+  const pairing = await pair(driver);
+  assert.equal(pairing.discovery.summary.credentialSets, 0);
+  await assert.rejects(pairing.handlers.cloud_preview({ hubId: 'hub1' }), /device credentials needed to send commands/);
+  await assert.rejects(pairing.handlers.cloud_complete({ hubId: 'hub1' }), /Preview supported/);
+  assert.equal(read.mock.callCount(), 0);
+  assert.match(logs.join('\n'), /cloud_preview failed.*device credentials/);
+});
 test('Magic Home entries without supported actions cannot be added', async () => {
   reset(); const { driver } = makeDriver(); await driver.onInit(); const p = await pair(driver, 'magic_home');
   assert.deepEqual(p.discovery.summary, { devices: 2, hubs: 1, credentialSets: 1 }); assert.equal(p.discovery.commandImportSupported, true);
