@@ -29,7 +29,7 @@ test('legacy RM4 Pro discovery excludes RM Max but allows RM4 Pro', async () => 
 });
 test('existing RM Max under legacy RM4 Pro retains command execution', async () => {
   const device = new RM4Device(); let sent; let triggers = 0;
-  Object.assign(device, { _utils: { debugLog() {} }, dataStore: { getCommandData: () => [1, 2] }, _communicate: { async send_IR_RF_data_rm4pro(value) { sent = value; } }, driver: { rm4_pro_specific_cmd_trigger: { trigger() { triggers++; } }, rm4_pro_any_cmd_trigger: { trigger() { triggers++; } } }, getData: () => ({ devtype: '44939' }) });
+  Object.assign(device, { _utils: { debugLog() {} }, dataStore: { getCommandData: () => [1, 2], requireFlowCommand(ref) { return { id: 'mock-id', name: ref.name, cmd: this.getCommandData(ref.name) }; } }, _communicate: { async send_IR_RF_data_rm4pro(value) { sent = value; } }, driver: { rm4_pro_specific_cmd_trigger: { trigger() { triggers++; } }, rm4_pro_any_cmd_trigger: { trigger() { triggers++; } } }, getData: () => ({ devtype: '44939' }) });
   await device.executeCommand({ variable: { name: 'Power' } }); assert.deepEqual(sent, [1, 2]); assert.equal(triggers, 2);
 });
 

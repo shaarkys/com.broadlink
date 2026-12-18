@@ -46,7 +46,7 @@ function device(index, comm = communication()) {
   return Object.assign(Object.create(classes[index].prototype), {
     _communicate: comm, _utils: comm._utils,
     getData: () => ({ devtype: String(index === 3 ? 0x520b : 0x2737) }),
-    dataStore: { getCommandData: () => Uint8Array.from([0x26, 0, 2, 0, 1, 2]) },
+    dataStore: { getCommandData: () => Uint8Array.from([0x26, 0, 2, 0, 1, 2]), requireFlowCommand(ref) { return { id: 'mock-id', name: ref.name, cmd: this.getCommandData(ref.name) }; } },
     error: (...args) => calls.push(["error", ...args]),
     driver: {
       [`${prefix}_specific_cmd_trigger`]: { trigger: async () => calls.push("specific") },

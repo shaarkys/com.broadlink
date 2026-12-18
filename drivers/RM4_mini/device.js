@@ -55,8 +55,10 @@ class RM4miniDevice extends BroadlinkDevice {
       const settings = settingsSnapshot || this.getSettings();
       const backup = JSON.stringify(
         this.dataStore.dataArray.map((item) => ({
+          id: item.id,
           name: item.name,
           cmd: Array.from(item.cmd),
+          ...(item.previousNames ? { previousNames: item.previousNames } : {}),
         }))
       );
       let pageLabel = "Active: 1-30";
@@ -94,16 +96,17 @@ class RM4miniDevice extends BroadlinkDevice {
   /**
    * Sends the given command to the device and triggers the flows
    *
-   * @param  args['variable'] = command with name
+   * @param  args['variable'] = Flow command { id, name }; older Flow cards hold only the name
    */
   async executeCommand(args) {
     try {
-      let cmd = args["variable"];
+      // Resolves by stable ID first; Flow cards saved before IDs existed resolve by (previous) name.
+      const cmd = this.dataStore.requireFlowCommand(args["variable"]);
 
-      this._utils.debugLog(this, "executeCommand " + cmd.name);
+      this._utils.debugLog(this, `executeCommand "${cmd.name}" (ID ${cmd.id})`);
 
       // send the command
-      let cmdData = this.dataStore.getCommandData(cmd.name);
+      let cmdData = cmd.cmd;
       const communication = this._communicate;
       const generation = this._operationGeneration;
       await this._withAuthentication(() => this._communicate.send_IR_RF_data_rm4mini(cmdData));
@@ -112,7 +115,7 @@ class RM4miniDevice extends BroadlinkDevice {
 
       let drv = this.driver;
       // RC_specific_sent: user entered command name
-      drv.rm4_mini_specific_cmd_trigger.trigger(this, {}, { variable: cmd.name }).catch(this.error);
+      drv.rm4_mini_specific_cmd_trigger.trigger(this, {}, { variable: cmd.name, id: cmd.id }).catch(this.error);
 
       // RC_sent_any: set token
       drv.rm4_mini_any_cmd_trigger.trigger(this, { CommandSent: cmd.name }, {}).catch(this.error);
@@ -240,22 +243,14 @@ class RM4miniDevice extends BroadlinkDevice {
    * @return  the command-name list
    */
   onAutoComplete() {
-    let lst = [];
-    let names = this.dataStore.getCommandNameList();
-    for (var i = names.length - 1; i >= 0; i--) {
-      let item = {
-        name: names[i],
-      };
-      lst.push(item);
-    }
-    return lst;
+    return this.dataStore.getFlowAutocompleteList();
   }
 
   /**
    *
    */
   check_condition_specific_cmd_sent(args, state) {
-    return Promise.resolve(args.variable.name === state.variable);
+    return Promise.resolve(this.dataStore.matchesFlowCommand(args.variable, state));
   }
 
   /**
@@ -458,7 +453,8 @@ class RM4miniDevice extends BroadlinkDevice {
             if (!cmdArray) {
               throw new Error(`Item ${idx} cmd is not an array`);
             }
-            return { name: String(item.name), cmd: new Uint8Array(cmdArray) };
+            // Backups made before command IDs existed have no id; DataStore keeps the current ID of the same name.
+            return { id: item.id, previousNames: item.previousNames, name: String(item.name), cmd: new Uint8Array(cmdArray) };
           });
           this.dataStore.dataArray = restored;
           await this.dataStore.storeCommands();

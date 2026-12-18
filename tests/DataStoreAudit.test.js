@@ -60,7 +60,8 @@ test('failed add and rename preserve committed disk and memory through all three
     assert.equal(await store.renameCommand('saved', 'renamed'), false);
     assert.deepEqual(store.getCommandNameList(), ['saved']); assert.deepEqual(names('mock'), ['saved']);
     assert.deepEqual([...store.getCommandData('saved')], [1, 2, 3]);
-    assert.equal(state.calls.filter(call => call[0] === 'write').length, 6);
+    // One write stores the stable IDs of the legacy file on first read, then 3 retries each for add and rename.
+    assert.equal(state.calls.filter(call => call[0] === 'write').length, 7);
     state.fail = null;
     assert.equal(await store.addCommand('new', new Uint8Array([4])), true);
     assert.deepEqual(names('mock'), ['saved', 'new']);
@@ -145,7 +146,9 @@ test('explicit full replacements capture immutable invocation snapshots and do n
   replacement[0].name = 'changed'; replacement[0].cmd[0] = 99; replacement.push(item('extra'));
   gate.resolve(); await adding; assert.equal(await storing, undefined);
   assert.deepEqual(names('mock'), ['replacement']); assert.deepEqual([...store.getCommandData('replacement')], [7, 8]);
-  assert.deepEqual(JSON.parse(state.files.get(file('mock'))), [{ name: 'replacement', cmd: { 0: 7, 1: 8 } }]);
+  const stored = JSON.parse(state.files.get(file('mock')));
+  assert.match(stored[0].id, /^[0-9a-f]{16}$/);
+  assert.deepEqual(stored.map(({ id, ...command }) => command), [{ name: 'replacement', cmd: { 0: 7, 1: 8 } }]);
 });
 
 test('replacement retries use the captured candidate despite mutation during the write', async () => {

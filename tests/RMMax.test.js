@@ -115,7 +115,7 @@ test("failed RM Max sends reject the Flow action without firing sent triggers", 
     getData: () => ({ devtype: String(0xaf8b) }),
     _utils: { debugLog() {} },
     _communicate: { send_IR_RF_data_rm4pro: async () => { throw new Error("device rejected command"); } },
-    dataStore: { getCommandData: () => Buffer.from("260002001020", "hex") },
+    dataStore: { getCommandData: () => Buffer.from("260002001020", "hex"), requireFlowCommand(ref) { return { id: 'mock-id', name: ref.name, cmd: this.getCommandData(ref.name) }; } },
     driver: {
       rm4_pro_specific_cmd_trigger: { trigger: () => assert.fail("must not trigger") },
       rm4_pro_any_cmd_trigger: { trigger: () => assert.fail("must not trigger") },

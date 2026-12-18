@@ -108,12 +108,13 @@ class RmProDevice extends RM3MiniDevice {
     const communication = this._communicate;
     try {
       this._assertLocalOperation(generation, communication);
-      let cmd = args["variable"];
+      // Resolves by stable ID first; Flow cards saved before IDs existed resolve by (previous) name.
+      const cmd = this.dataStore.requireFlowCommand(args["variable"]);
 
-      this._utils.debugLog(this, "executeCommand " + cmd.name);
+      this._utils.debugLog(this, `executeCommand "${cmd.name}" (ID ${cmd.id})`);
 
       // send the command
-      let cmdData = this.dataStore.getCommandData(cmd.name);
+      let cmdData = cmd.cmd;
 
       const deviceType = `0x${parseInt(this.getData().devtype, 10).toString(16)}`;
       if (deviceType == 0x5f36) {
@@ -128,7 +129,7 @@ class RmProDevice extends RM3MiniDevice {
 
       let drv = this.driver;
       // RC_specific_sent: user entered command name
-      await Promise.resolve().then(() => { this._assertLocalOperation(generation, communication); return drv.rmpro_specific_cmd_trigger.trigger(this, {}, { variable: cmd.name }); }).catch(error => this.error("Command sent Flow failed", error));
+      await Promise.resolve().then(() => { this._assertLocalOperation(generation, communication); return drv.rmpro_specific_cmd_trigger.trigger(this, {}, { variable: cmd.name, id: cmd.id }); }).catch(error => this.error("Command sent Flow failed", error));
 
       // RC_sent_any: set token
       await Promise.resolve().then(() => { this._assertLocalOperation(generation, communication); return drv.rmpro_any_cmd_trigger.trigger(this, { CommandSent: cmd.name }, {}); }).catch(error => this.error("Command sent Flow failed", error));

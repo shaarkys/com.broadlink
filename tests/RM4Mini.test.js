@@ -49,7 +49,7 @@ function harness() {
     setSettings: async (settings) => calls.push(["settings", settings]),
     log: (...message) => calls.push(["log", ...message]),
     error: (...message) => calls.push(["error", ...message]),
-    dataStore: { getCommandData: () => shortIR },
+    dataStore: { getCommandData: () => shortIR, requireFlowCommand(ref) { return { id: 'mock-id', name: ref.name, cmd: this.getCommandData(ref.name) }; } },
     driver: {
       rm4_mini_specific_cmd_trigger: { trigger: async () => calls.push(["specific"]) },
       rm4_mini_any_cmd_trigger: { trigger: async () => calls.push(["any"]) },
@@ -351,7 +351,7 @@ test("RM4 mini reinitialization rejects old queued work before replacing the con
   await Promise.all([first, second, initialized]);
   assert.equal(sends, 1);
   assert.equal(device._communicate, replacement);
-  device.dataStore.getCommandData = () => shortIR;
+  device.dataStore.requireFlowCommand = ref => ({ id: 'mock-id', name: ref.name, cmd: shortIR });
   assert.equal(await device.executeCommand(args), true);
 });
 
