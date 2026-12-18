@@ -310,6 +310,20 @@ class BroadlinkApp extends Homey.App {
           result.ok = true;
           break;
         }
+        case "moveCommand": {
+          const { mac, cmdName, offset } = action;
+          if (!mac || !cmdName || !Number.isInteger(offset) || offset === 0) {
+            throw new Error("mac, cmdName and a non-zero offset are required");
+          }
+          const { dataStore, device } = await this.getRfStore(mac);
+          await dataStore.moveCommand(cmdName, offset);
+          if (device && typeof device.updateSettings === "function") {
+            device.updateSettings();
+          }
+          await this.updateRfCommandsSetting(mac);
+          result.ok = true;
+          break;
+        }
         case "generatePronto": {
           const { mac, cmdName, carrierHz } = action;
           if (!mac || !cmdName) {

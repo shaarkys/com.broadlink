@@ -43,6 +43,13 @@
       <div class="rf-toolbar">
         <label for="rf-device-select">Device</label>
         <select id="rf-device-select"></select>
+        <label for="rf-sort">Order</label>
+        <select id="rf-sort">
+          <option value="stored">Saved order</option>
+          <option value="newest">Saved order, reversed</option>
+          <option value="az">Name A-Z</option>
+          <option value="za">Name Z-A</option>
+        </select>
         <span id="rf-usage" class="rf-usage"></span>
       </div>
       <div id="rf-learning" hidden>
@@ -76,7 +83,7 @@
       </div>
       <div class="rf-footer">
         <button id="rf-refresh-commands">Refresh commands</button>
-        <span class="rf-hint">Generate Pronto Hex only for learned IR commands. RF commands are rejected.</span>
+        <span class="rf-hint">Hex generates Pronto Hex for learned IR commands only; RF commands are rejected. The saved order is the order commands were learned in; use the arrows (shown in saved order) to rearrange it.</span>
       </div>
     </section>
     <!--

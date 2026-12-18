@@ -8,8 +8,8 @@
 				"nl": "RC commando's"
 			},
 			"description": {
-				"en": "Change name to give a command a new name. Clear name to delete a command. Use the offset below to page through commands beyond the first 30. Note that this may break your flows.",
-				"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Gebruik de offset hieronder om verder dan de eerste 30 commando's te bladeren. Let op: dit kan bestaande flows invalide maken."
+				"en": "Change a name to rename the command; Flows keep working. Clear a name to delete the command; Flows that use it stop working. Use the command set and order below to page through and sort commands.",
+				"nl": "Pas een naam aan om het commando te hernoemen; flows blijven werken. Maak een naam leeg om het commando te verwijderen; flows die het gebruiken werken dan niet meer. Gebruik de commandoset en volgorde hieronder om te bladeren en te sorteren."
 			},
 			"children": [
 				{ "id": "RcCmdPage", "type": "dropdown", "value": "0", "label": { "en": "Command set", "nl": "Commandoset" },
@@ -23,6 +23,18 @@
 						"nl": "Kies welk blok van 30 commando's hieronder wordt getoond. Opgeslagen commando's blijven intact."
 					}
 				},
+				{ "id": "RcCmdSort", "type": "dropdown", "value": "stored", "label": { "en": "Command order", "nl": "Volgorde commando's" },
+					"values": [
+						{ "id": "stored", "label": { "en": "Saved order", "nl": "Opgeslagen volgorde" } },
+						{ "id": "newest", "label": { "en": "Saved order, reversed", "nl": "Opgeslagen volgorde, omgekeerd" } },
+						{ "id": "az", "label": { "en": "Name A-Z", "nl": "Naam A-Z" } },
+						{ "id": "za", "label": { "en": "Name Z-A", "nl": "Naam Z-A" } }
+					],
+					"hint": {
+						"en": "Choose the order of the command fields below. The saved order is the order commands were learned in, unless they were moved in the app settings. Only the display changes; Flows and stored commands are not affected.",
+						"nl": "Kies de volgorde van de commandovelden hieronder. De opgeslagen volgorde is de volgorde waarin commando's zijn geleerd, tenzij ze in de app-instellingen zijn verplaatst. Alleen de weergave verandert; flows en opgeslagen commando's blijven ongewijzigd."
+					}
+				},
 				{
 					"id": "RcCmdPageInfo",
 					"type": "label",
@@ -31,182 +43,182 @@
 				},
 				{ "id": "RcCmd0", "type": "text", "value": "", "label": { "en": "1" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd1",  "type": "text", "value": "", "label": { "en": "2" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd2",  "type": "text", "value": "", "label": { "en": "3" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd3",  "type": "text", "value": "", "label": { "en": "4" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd4",  "type": "text", "value": "", "label": { "en": "5" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd5",  "type": "text", "value": "", "label": { "en": "6" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd6",  "type": "text", "value": "", "label": { "en": "7" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd7",  "type": "text", "value": "", "label": { "en": "8" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd8",  "type": "text", "value": "", "label": { "en": "9" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd9",  "type": "text", "value": "", "label": { "en": "10" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd10", "type": "text", "value": "", "label": { "en": "11" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd11", "type": "text", "value": "", "label": { "en": "12" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd12", "type": "text", "value": "", "label": { "en": "13" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd13", "type": "text", "value": "", "label": { "en": "14" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd14", "type": "text", "value": "", "label": { "en": "15" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd15", "type": "text", "value": "", "label": { "en": "16" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd16", "type": "text", "value": "", "label": { "en": "17" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd17", "type": "text", "value": "", "label": { "en": "18" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd18", "type": "text", "value": "", "label": { "en": "19" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd19", "type": "text", "value": "", "label": { "en": "20" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd20", "type": "text", "value": "", "label": { "en": "21" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd21", "type": "text", "value": "", "label": { "en": "22" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd22", "type": "text", "value": "", "label": { "en": "23" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd23", "type": "text", "value": "", "label": { "en": "24" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd24", "type": "text", "value": "", "label": { "en": "25" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd25", "type": "text", "value": "", "label": { "en": "26" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd26", "type": "text", "value": "", "label": { "en": "27" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd27", "type": "text", "value": "", "label": { "en": "28" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd28", "type": "text", "value": "", "label": { "en": "29" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				},
 				{ "id": "RcCmd29", "type": "text", "value": "", "label": { "en": "30" },
 					"hint": {
-						"en": "Change name to give a command a new name. Clear name to delete a command. Note that this may break you flows.",
-						"nl": "Pas de naam aan om het commando te benoemen. Verwijder de naam om een commando te wissen. Let op: dit kan bestaande flows invalide maken."
+						"en": "Change the name to rename the command; Flows keep working. Clear the name to delete it; Flows that use it stop working.",
+						"nl": "Pas de naam aan om het commando te hernoemen; flows blijven werken. Maak de naam leeg om het te verwijderen; flows die het gebruiken werken dan niet meer."
 					}
 				}
 			]
@@ -219,8 +231,8 @@
 				"nl": "Back-up / Herstel"
 			},
 			"description": {
-				"en": "Copy the raw JSON below as a backup. To restore, paste a JSON array of objects with 'name' and 'cmd' (number array) and press Save. Restoring replaces all stored commands.",
-				"nl": "Kopieer de ruwe JSON hieronder als back-up. Om te herstellen, plak een JSON-array met 'name' en 'cmd' (nummer array) en druk op Opslaan. Herstellen vervangt alle opgeslagen commando's."
+				"en": "Copy the raw JSON below as a backup. To restore, paste a JSON array of objects with 'name' and 'cmd' (number array) and press Save. Backups also hold each command's 'id', which keeps Flows linked after a restore; older backups without it still restore. Restoring replaces all stored commands.",
+				"nl": "Kopieer de ruwe JSON hieronder als back-up. Om te herstellen, plak een JSON-array met 'name' en 'cmd' (nummer array) en druk op Opslaan. Back-ups bevatten ook de 'id' van elk commando, zodat flows na herstel gekoppeld blijven; oudere back-ups zonder 'id' kunnen nog steeds worden hersteld. Herstellen vervangt alle opgeslagen commando's."
 			},
 			"children": [
 				{
@@ -240,8 +252,8 @@
 					"value": "",
 					"label": { "en": "Restore (paste JSON here)", "nl": "Herstel (plak JSON hier)" },
 					"hint": {
-						"en": "Paste backup JSON here and Save to overwrite all commands. Must be an array of {name, cmd:[numbers]}.",
-						"nl": "Plak back-up JSON hier en klik op Opslaan om alle commando's te overschrijven. Moet een array zijn van {name, cmd:[nummers]}."
+						"en": "Paste backup JSON here and Save to overwrite all commands. Must be an array of {name, cmd:[numbers]}; an optional 'id' keeps Flows linked.",
+						"nl": "Plak back-up JSON hier en klik op Opslaan om alle commando's te overschrijven. Moet een array zijn van {name, cmd:[nummers]}; een optionele 'id' houdt flows gekoppeld."
 					}
 				}
 			]

@@ -85,6 +85,7 @@ body{
 
 .rf-row input[type="text"] {
   flex: 1;
+  min-width: 0;
   padding: 6px 8px;
   border: 1px solid #d1d5db;
   border-radius: 4px;
@@ -92,7 +93,8 @@ body{
 
 .rf-row .actions {
   display: flex;
-  gap: 6px;
+  flex-shrink: 0;
+  gap: 4px;
 }
 
 .rf-row button {
@@ -119,6 +121,28 @@ body{
   border-color: #86efac;
   color: #166534;
   background: #f0fdf4;
+}
+
+/* Compact icon buttons leave the row width to the command name. */
+.rf-row button.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.rf-row button.move {
+  color: #374151;
+  font-size: 10px;
+}
+
+.rf-row button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .pronto-options {

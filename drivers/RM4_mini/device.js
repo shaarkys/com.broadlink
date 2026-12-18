@@ -20,6 +20,7 @@
 
 const BroadlinkDevice = require("../../lib/BroadlinkDevice");
 const DataStore = require("../../lib/DataStore.js");
+const { RC_CMD_VIEW_KEYS, sortCommandNames } = require("../../lib/CommandOrder");
 
 class RM4miniDevice extends BroadlinkDevice {
   /**
@@ -66,7 +67,8 @@ class RM4miniDevice extends BroadlinkDevice {
       else if (offset >= 30) pageLabel = "Active: 31-60";
 
       const updates = { RcCmdPage: String(offset), RcCmdOffset: offset, RcCmdBackup: backup, RcCmdRestore: "" };
-      const names = this.dataStore.getCommandNameList();
+      // Display order only; the onSettings value is used because Homey commits it after onSettings returns.
+      const names = sortCommandNames(this.dataStore.getCommandNameList(), this._rcCmdSort || settings.RcCmdSort);
       let idx = 0;
       let settingName = "RcCmd" + idx;
       while (settingName in settings) {
@@ -435,7 +437,18 @@ class RM4miniDevice extends BroadlinkDevice {
    *  @param changedKeysArr   contains an array of keys that have been changed
    *  @return {Promise<void>}
    */
-  async onSettings({ oldSettings, newSettings, changedKeys }) {
+  async onSettings(event) {
+    // A rejected save is not committed by Homey, so the display order it set must not stay in effect.
+    const previousSort = this._rcCmdSort;
+    try {
+      return await this._applySettings(event);
+    } catch (error) {
+      this._rcCmdSort = previousSort;
+      throw error;
+    }
+  }
+
+  async _applySettings({ oldSettings, newSettings, changedKeys }) {
     this._utils.debugLog(this, "Settings changed:", changedKeys);
 
     // Restore from raw JSON
@@ -473,17 +486,21 @@ class RM4miniDevice extends BroadlinkDevice {
       }
     }
 
-    const offsetChanged = changedKeys.some((k) => k === "RcCmdOffset" || k === "RcCmdPage");
+    if (changedKeys.includes("RcCmdSort")) {
+      this._rcCmdSort = newSettings.RcCmdSort;
+      this._utils.debugLog(this, `RcCmd display order changed to ${newSettings.RcCmdSort}.`);
+    }
+    const offsetChanged = changedKeys.some((k) => RC_CMD_VIEW_KEYS.includes(k));
     const newOffset = parseInt(newSettings.RcCmdPage || newSettings.RcCmdOffset || 0, 10) || 0;
-    if (offsetChanged && changedKeys.every((k) => k === "RcCmdOffset" || k === "RcCmdPage")) {
+    if (offsetChanged && changedKeys.every((k) => RC_CMD_VIEW_KEYS.includes(k))) {
       setTimeout(() => this.fillRcCmdPage(newOffset), 0);
-      this._utils.debugLog(this, "Offset/page changed, scheduled RcCmd view refresh.");
+      this._utils.debugLog(this, "Offset/page/order changed, scheduled RcCmd view refresh.");
       return;
     }
 
     for (let i = 0; i < changedKeys.length; i++) {
       const key = changedKeys[i];
-      if (key === "RcCmdOffset" || key === "RcCmdPage") {
+      if (RC_CMD_VIEW_KEYS.includes(key)) {
         continue;
       }
       const oldName = oldSettings[key] || "";

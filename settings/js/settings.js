@@ -14,7 +14,37 @@ const rfState = {
   commands: [],
   commandsRevision: 0,
   prontoResult: null,
+  sort: "stored",
 };
+const RF_SORT_MODES = ["stored", "newest", "az", "za"];
+const RF_SORT_SETTING = "rfCommandSort";
+const TRASH_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+
+// Browser copy of lib/CommandOrder.js sortCommandNames(); keep both in step.
+function compareCommandNames(a, b) {
+  const first = String(a);
+  const second = String(b);
+  return first.localeCompare(second, undefined, { numeric: true, sensitivity: "base" }) || (first < second ? -1 : first > second ? 1 : 0);
+}
+
+function sortCommandNames(names, mode) {
+  const list = Array.isArray(names) ? names.slice() : [];
+  if (mode === "newest") return list.reverse();
+  if (mode === "az") return list.sort(compareCommandNames);
+  if (mode === "za") return list.sort((a, b) => compareCommandNames(b, a));
+  return list;
+}
+
+function iconButton(className, label, content) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `icon ${className}`;
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  if (content.startsWith("<svg")) button.innerHTML = content;
+  else button.textContent = content;
+  return button;
+}
 let rfActionQueue = Promise.resolve();
 
 function settingsGet(Homey, key) {
@@ -152,7 +182,10 @@ function renderCommands() {
     return;
   }
 
-  rfState.commands.forEach((name) => {
+  // Moving changes the saved order, so it is offered only while the saved order is shown.
+  const movable = rfState.sort === "stored";
+  const lastIndex = rfState.commands.length - 1;
+  sortCommandNames(rfState.commands, rfState.sort).forEach((name, index) => {
     const row = document.createElement("div");
     row.className = "rf-row";
 
@@ -164,30 +197,37 @@ function renderCommands() {
     const actions = document.createElement("div");
     actions.className = "actions";
 
-    const saveBtn = document.createElement("button");
-    saveBtn.textContent = "Rename";
-    saveBtn.className = "primary";
-    saveBtn.type = "button";
+    const saveBtn = iconButton("primary", `Rename "${name}"`, "\u2713");
+    saveBtn.disabled = true;
     saveBtn.addEventListener("click", () => onRenameCommand(name, input.value.trim()));
 
-    const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "Delete";
-    deleteBtn.className = "delete";
-    deleteBtn.type = "button";
-    deleteBtn.addEventListener("click", () => onDeleteCommand(name));
-
-    const prontoBtn = document.createElement("button");
-    prontoBtn.textContent = "Pronto Hex";
-    prontoBtn.className = "pronto";
-    prontoBtn.type = "button";
+    const prontoBtn = iconButton("pronto", `Generate Pronto Hex for "${name}"`, "Hex");
     prontoBtn.addEventListener("click", () => onGeneratePronto(name));
 
+    const deleteBtn = iconButton("delete", `Delete "${name}"`, TRASH_ICON);
+    deleteBtn.addEventListener("click", () => onDeleteCommand(name));
+
+    input.setAttribute("aria-label", `Command name ${index + 1}`);
+    input.addEventListener("input", () => {
+      const value = input.value.trim();
+      saveBtn.disabled = !value || value === name;
+    });
     input.addEventListener("keyup", (ev) => {
       if (ev.key === "Enter") {
         onRenameCommand(name, input.value.trim());
       }
     });
 
+    if (movable) {
+      const upBtn = iconButton("move", `Move "${name}" up`, "\u25B2");
+      upBtn.disabled = index === 0;
+      upBtn.addEventListener("click", () => onMoveCommand(name, -1));
+      const downBtn = iconButton("move", `Move "${name}" down`, "\u25BC");
+      downBtn.disabled = index === lastIndex;
+      downBtn.addEventListener("click", () => onMoveCommand(name, 1));
+      actions.appendChild(upBtn);
+      actions.appendChild(downBtn);
+    }
     actions.appendChild(saveBtn);
     actions.appendChild(prontoBtn);
     actions.appendChild(deleteBtn);
@@ -329,6 +369,44 @@ async function onRenameCommand(oldName, newName) {
   }
 }
 
+async function onMoveCommand(cmdName, offset) {
+  const mac = rfState.selectedMac;
+  try {
+    await callAction(Homey, { type: "moveCommand", mac, cmdName, offset });
+    if (rfState.selectedMac !== mac) return;
+    await loadCommands(Homey);
+  } catch (err) {
+    if (rfState.selectedMac !== mac) return;
+    console.error(err);
+    Homey.alert(err && err.message ? err.message : "Move failed", "error");
+  }
+}
+
+function renderSortSelect() {
+  const select = document.getElementById("rf-sort");
+  if (select) select.value = rfState.sort;
+}
+
+function onSortChange(Homey, mode) {
+  if (!RF_SORT_MODES.includes(mode)) return;
+  rfState.sort = mode;
+  renderCommands();
+  settingsSet(Homey, RF_SORT_SETTING, mode).catch((err) => console.error(err));
+}
+
+async function loadSortSetting(Homey) {
+  try {
+    const mode = await settingsGet(Homey, RF_SORT_SETTING);
+    if (RF_SORT_MODES.includes(mode) && mode !== rfState.sort) {
+      rfState.sort = mode;
+      renderCommands();
+    }
+  } catch (err) {
+    console.error(err);
+  }
+  renderSortSelect();
+}
+
 async function onDeleteCommand(cmdName) {
   const mac = rfState.selectedMac;
   const confirmed = await askDeleteConfirmation(Homey, cmdName);
@@ -350,6 +428,7 @@ function wireRfEvents(Homey) {
   const refreshCommandsBtn = document.getElementById("rf-refresh-commands");
   const copyProntoBtn = document.getElementById("pronto-copy");
   const learnRfBtn = document.getElementById("rf-learn");
+  const sortSelect = document.getElementById("rf-sort");
 
   if (select) {
     select.addEventListener("change", (ev) => {
@@ -373,6 +452,9 @@ function wireRfEvents(Homey) {
   }
   if (learnRfBtn) {
     learnRfBtn.addEventListener("click", () => onLearnRF(Homey));
+  }
+  if (sortSelect) {
+    sortSelect.addEventListener("change", (ev) => onSortChange(Homey, ev.target.value));
   }
 }
 
@@ -416,5 +498,7 @@ async function onHomeyReady(Homey) {
   loadDebugSettings(Homey);
   wireRfEvents(Homey);
   Homey.ready();
+  // Optional; the command list must not wait for the saved order.
+  loadSortSetting(Homey);
   await loadDevices(Homey);
 }
