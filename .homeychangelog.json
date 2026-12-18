@@ -247,5 +247,8 @@
   },
   "3.1.90": {
     "en": "Renaming a learned IR/RF command no longer breaks Flows. Each command now has a permanent internal ID, and Flows created before this update keep working after a rename."
+  },
+  "3.1.91": {
+    "en": "Redesigned the app settings and the device settings pages for learned commands, with sorting and reordering."
   }
 }
