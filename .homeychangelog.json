@@ -250,5 +250,8 @@
   },
   "3.1.91": {
     "en": "Redesigned the app settings and the device settings pages for learned commands, with sorting and reordering."
+  },
+  "3.1.92": {
+    "en": "Improved security by restricting command storage access to registered devices and removing the network-accessible debugging interface."
   }
 }
