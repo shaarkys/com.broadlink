@@ -24,7 +24,17 @@ const DataStore = require("./lib/DataStore");
 const BroadlinkUtils = require("./lib/BroadlinkUtils");
 const { broadlinkToPronto } = require("./lib/BroadlinkPronto");
 
-const DEBUG = process.env.DEBUG === "1";
+// Pairing uses compact hex. Keep the exact registered spelling for existing filenames.
+function isRfMac(mac) {
+  return typeof mac === "string" && /^[0-9a-f]{2}([:-]?)[0-9a-f]{2}(?:\1[0-9a-f]{2}){4}$/i.test(mac);
+}
+
+class RfStoreError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
 
 // Capture the original method for setWarning to prevent errors : Not Found: Device with ID
 const originalSetWarning = Device.prototype.setWarning;
@@ -42,10 +52,7 @@ Device.prototype.setWarning = async function (message) {
  */
 class BroadlinkApp extends Homey.App {
   async onInit() {
-    this.log(`${this.id} is running...(debug mode ${DEBUG ? "on" : "off"})`);
-    if (DEBUG) {
-      require("inspector").open(9223, "0.0.0.0");
-    }
+    this.log(`${this.id} is running...`);
 
     this.homey.on("memwarn", () => {
       // simply ignore it
@@ -75,7 +82,10 @@ class BroadlinkApp extends Homey.App {
     try {
       const data = device.getData();
       const mac = data?.mac;
-      if (!mac) return;
+      if (!isRfMac(mac)) {
+        this._utils.debugLog(null, "Skipping RF registration: invalid MAC address");
+        return;
+      }
       this._rfDevices.set(mac, device);
       this.updateRfDevicesSetting().catch((err) => this._utils.debugLog(null, `updateRfDevicesSetting failed: ${err}`));
     } catch (err) {
@@ -119,12 +129,18 @@ class BroadlinkApp extends Homey.App {
   }
 
   /**
-   * Helper to get a datastore for a MAC address.
-   * Prefers a live device instance but falls back to a fresh DataStore.
+   * Only registered devices may expose their command store.
    */
   async getRfStore(mac) {
+    if (!isRfMac(mac)) {
+      throw new RfStoreError(400, "Invalid RF device MAC address");
+    }
     const device = this._rfDevices.get(mac);
-    if (device && device.dataStore) {
+    const registeredMac = device?.getData()?.mac;
+    if (registeredMac !== mac) {
+      throw new RfStoreError(404, "RF device not registered");
+    }
+    if (device.dataStore) {
       // Ensure it's loaded
       if (!device.dataStore.dataArray.length) {
         await device.dataStore.readCommands();
@@ -132,7 +148,8 @@ class BroadlinkApp extends Homey.App {
       return { dataStore: device.dataStore, device };
     }
 
-    const dataStore = new DataStore(mac, this.homey);
+    // Drivers register before initializing their own store.
+    const dataStore = new DataStore(registeredMac, this.homey);
     await dataStore.readCommands();
     return { dataStore, device: null };
   }
@@ -175,6 +192,7 @@ class BroadlinkApp extends Homey.App {
           const { dataStore } = await this.getRfStore(mac);
           res.json({ mac, commands: dataStore.getCommandNameList(), count: dataStore.dataArray.length });
         } catch (err) {
+          if (err instanceof RfStoreError) return res.status(err.status).json({ error: err.message });
           this._utils.debugLog(null, `GET /rf/devices/:mac/commands failed: ${err}`);
           res.status(500).json({ error: "Failed to list commands" });
         }
@@ -200,6 +218,7 @@ class BroadlinkApp extends Homey.App {
           }
           res.json({ mac, oldName, newName });
         } catch (err) {
+          if (err instanceof RfStoreError) return res.status(err.status).json({ error: err.message });
           this._utils.debugLog(null, `POST /rf/devices/:mac/commands/rename failed: ${err}`);
           res.status(500).json({ error: "Failed to rename command" });
         }
@@ -218,6 +237,7 @@ class BroadlinkApp extends Homey.App {
           }
           res.json({ mac, deleted: cmdName });
         } catch (err) {
+          if (err instanceof RfStoreError) return res.status(err.status).json({ error: err.message });
           this._utils.debugLog(null, `DELETE /rf/devices/:mac/commands/:cmdName failed: ${err}`);
           res.status(500).json({ error: "Failed to delete command" });
         }
@@ -235,7 +255,6 @@ class BroadlinkApp extends Homey.App {
   }
 
   async updateRfCommandsSetting(mac) {
-    if (!mac) return;
     const { dataStore } = await this.getRfStore(mac);
     const commands = dataStore.getCommandNameList();
     await this.homey.settings.set(`rfCommands_${mac}`, commands);
