@@ -1,0 +1,35 @@
+{
+	"id": "RcCmdBackupGroup",
+	"type": "group",
+	"label": {
+		"en": "Backup / Restore",
+		"nl": "Back-up / Herstel"
+	},
+	"description": {
+		"en": "Copy the raw JSON below as a backup. To restore, paste a JSON array of objects with 'name' and 'cmd' (number array) and press Save. Backups also hold each command's 'id', which keeps Flows linked after a restore; older backups without it still restore. Restoring replaces all stored commands.",
+		"nl": "Kopieer de ruwe JSON hieronder als back-up. Om te herstellen, plak een JSON-array met 'name' en 'cmd' (nummer array) en druk op Opslaan. Back-ups bevatten ook de 'id' van elk commando, zodat flows na herstel gekoppeld blijven; oudere back-ups zonder 'id' kunnen nog steeds worden hersteld. Herstellen vervangt alle opgeslagen commando's."
+	},
+	"children": [
+		{
+			"id": "RcCmdBackup",
+			"type": "textarea",
+			"value": "",
+			"label": { "en": "Backup (read-only copy)", "nl": "Back-up (alleen lezen)" },
+			"attr": { "readonly": true },
+			"hint": {
+				"en": "Copy this JSON as a backup. It is updated when the command list is refreshed.",
+				"nl": "Kopieer deze JSON als back-up. Wordt bijgewerkt wanneer de commando lijst wordt ververst."
+			}
+		},
+		{
+			"id": "RcCmdRestore",
+			"type": "textarea",
+			"value": "",
+			"label": { "en": "Restore (paste JSON here)", "nl": "Herstel (plak JSON hier)" },
+			"hint": {
+				"en": "Paste backup JSON here and Save to overwrite all commands. Must be an array of {name, cmd:[numbers]}; an optional 'id' keeps Flows linked.",
+				"nl": "Plak back-up JSON hier en klik op Opslaan om alle commando's te overschrijven. Moet een array zijn van {name, cmd:[nummers]}; een optionele 'id' houdt flows gekoppeld."
+			}
+		}
+	]
+}

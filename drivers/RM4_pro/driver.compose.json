@@ -1,4 +1,31 @@
 {
+  "settings": [
+    { "$extends": "RcCmdGroup" },
+    { "$extends": "RcCmdBackupGroup" },
+    {
+      "type": "group",
+      "label": { "en": "Address", "nl": "Adres" },
+      "children": [{ "$extends": "ipaddress" }]
+    },
+    {
+      "type": "group",
+      "label": { "en": "Maintainance", "nl": "Onderhoud" },
+      "children": [
+        { "$extends": "authenticate" },
+        {
+          "id": "hts2Polling",
+          "type": "checkbox",
+          "value": true,
+          "label": { "en": "Read the HTS2 sensor", "nl": "HTS2-sensor uitlezen" },
+          "hint": {
+            "en": "Turn this off if you use a standard USB cable without an HTS2 temperature and humidity sensor. Device Lock checks continue.",
+            "nl": "Schakel dit uit als je een gewone USB-kabel zonder HTS2-temperatuur- en vochtigheidssensor gebruikt. De controle van Device Lock blijft actief."
+          }
+        }
+      ]
+    }
+  ],
+
   "id": "RM4_pro",
   "name": {
     "en": "RM4 Pro",
@@ -36,9 +63,6 @@
       "id": "add_devices",
       "template": "add_devices"
     }
-  ],
-  "$extends": [
-    "rm.settings"
   ],
   "$flow": {
     "triggers": [

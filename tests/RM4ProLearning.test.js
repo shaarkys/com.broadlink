@@ -159,10 +159,14 @@ test("invalid manual frequency is rejected before changing learning state", asyn
 
 test("sensor decoding uses RM4 header offsets, signed temperature and hundredths", async () => {
   const { comm } = communication();
-  comm._check_data = async (packet) => {
+  comm.send_packet = async (command, version, packet, options) => {
+    assert.equal(command, 0x6a);
+    assert.equal(version, false);
+    assert.equal(options.singleAttempt, true);
+    assert.equal(options.timeout, 3);
     assert.deepEqual([...packet.slice(0, 6)], [4, 0, 0x24, 0, 0, 0]);
     // Full decrypted frame: length, command, signed temperature, humidity, trailing data.
-    return Uint8Array.from([10, 0, 0x24, 0, 0, 0, 251, 231, 47, 3, 5, 0, 0, 0, 0, 0]).slice(4);
+    return { error: 0, payload: Uint8Array.from([10, 0, 0x24, 0, 0, 0, 251, 231, 47, 3, 5, 0, 0, 0, 0, 0]).slice(4) };
   };
   const values = await comm.checkTempHumidity_rm4pro();
   assert.deepEqual(values, { temperature: [-5, -25], humidity: [47, 3] });
@@ -181,14 +185,14 @@ test("sensor decoding uses RM4 header offsets, signed temperature and hundredths
 
 test("the reporter's exact zero response produces a cable diagnostic, not a fabricated measurement", async () => {
   const { comm, logs } = communication();
-  comm._check_data = async () => Uint8Array.from([0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0]);
+  comm.send_packet = async () => ({ error: 0, payload: Uint8Array.from([0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0]) });
   assert.deepEqual(await comm.checkTempHumidity_rm4pro(), { temperature: [0, 0], humidity: [0, 0] });
   assert.ok(logs.some((message) => message.includes("HTS2") && message.includes("does not identify the cause")));
 });
 
 test("incomplete sensor replies do not overwrite capabilities", async () => {
   const { comm, logs } = communication();
-  comm._check_data = async () => Uint8Array.from([0, 0, 21]);
+  comm.send_packet = async () => ({ error: 0, payload: Uint8Array.from([0, 0, 21]) });
   await RM4ProDevice.prototype.pollTempHumidity.call({
     _communicate: comm,
     _utils: comm._utils,

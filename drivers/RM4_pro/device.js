@@ -22,6 +22,52 @@ const BroadlinkDevice = require("../../lib/BroadlinkDevice");
 const DataStore = require("./../../lib/DataStore.js");
 const { RC_CMD_VIEW_KEYS, sortCommandNames } = require("../../lib/CommandOrder");
 
+const POLL_INTERVAL = 60000;
+const MAX_POLL_INTERVAL = 15 * POLL_INTERVAL;
+const MAX_PENDING = 8;
+const MAX_QUEUE_WAIT = 8000;
+
+// Only local device traffic uses this queue. Discovery has its own probe and lifecycle.
+async function runLocal(device, kind, operation) {
+  const generation = device._localGeneration;
+  const communication = device._communicate;
+  const queue = device._rmQueue ||= { pending: 0, backoff: 0, retryAt: 0 };
+  const submitted = Date.now();
+  const check = () => {
+    device._assertLocalOperation?.(generation, communication);
+    if (kind !== "stop" && (device.learn || device.learnTimeout)) throw new Error("RM4 Pro is learning a command");
+    if (kind === "send" && Date.now() < queue.retryAt) {
+      throw new Error(`RM4 Pro unavailable after a communication failure. Retry in ${Math.ceil((queue.retryAt - Date.now()) / 1000)} s`);
+    }
+  };
+  check();
+  if (queue.pending >= MAX_PENDING) throw new Error("RM4 Pro command queue full");
+  queue.pending++;
+  const task = (queue.tail || Promise.resolve()).then(async () => {
+    check();
+    if (kind === "send" && Date.now() - submitted >= MAX_QUEUE_WAIT) throw new Error("RM4 Pro queued command expired");
+    try {
+      const result = await operation(communication);
+      // Settings may have committed to the datastore before shutdown interrupted authentication.
+      if (kind !== "settings") device._assertLocalOperation?.(generation, communication);
+      if (kind === "send" && queue.backoff) {
+        queue.retryAt = queue.backoff = 0;
+        device.log("RM4 Pro local command communication restored");
+      }
+      return result;
+    } catch (error) {
+      if (kind === "send" && error.transportFailure && queue === device._rmQueue) {
+        queue.backoff = Math.min(60000, queue.backoff * 2 || 5000);
+        queue.retryAt = Date.now() + queue.backoff;
+        device.log(`RM4 Pro local send failed. Pausing commands for ${queue.backoff / 1000} s (${error.message})`);
+      }
+      throw error;
+    }
+  }).finally(() => { queue.pending--; });
+  queue.tail = task.catch(() => {}); // The caller receives the rejection, the next operation can proceed.
+  return task;
+}
+
 class RM4ProDevice extends BroadlinkDevice {
   /**
    * Store the given name at the first available place in settings.
@@ -104,16 +150,13 @@ class RM4ProDevice extends BroadlinkDevice {
     const communication = this._communicate;
     try {
       this._assertLocalOperation(generation, communication);
-      // Resolves by stable ID first; Flow cards saved before IDs existed resolve by (previous) name.
-      const cmd = this.dataStore.requireFlowCommand(args["variable"]);
-
-      this._utils.debugLog(this, `executeCommand "${cmd.name}" (ID ${cmd.id})`);
-
-      // send the command
-      let cmdData = cmd.cmd;
-      await this._communicate.send_IR_RF_data_rm4pro(cmdData);
+      const cmd = await runLocal(this, "send", async transport => {
+        // Resolve at dispatch so that queued commands also respect renames and deletions.
+        const command = this.dataStore.requireFlowCommand(args.variable);
+        await transport.send_IR_RF_data_rm4pro(command.cmd);
+        return command;
+      });
       this._assertLocalOperation(generation, communication);
-      cmdData = null;
 
       let drv = this.driver;
       // RC_specific_sent: user entered command name
@@ -145,13 +188,37 @@ class RM4ProDevice extends BroadlinkDevice {
     return Promise.resolve(this.dataStore.matchesFlowCommand(args.variable, state));
   }
 
+  _stopRmTimers() {
+    clearTimeout(this._commandPageTimer);
+    this._commandPageTimer = null;
+    if (this._authResetTimer != null) this.homey.clearTimeout(this._authResetTimer);
+    this._authResetTimer = null;
+    this._stopClimatePolling();
+  }
+
   async onInit() {
-    if (this.pollInterval) clearInterval(this.pollInterval);
-    this.pollInterval = null;
+    const pendingSettings = Array.from(this._pendingConnectionSettings || []);
+    this._stopRmTimers();
+    this._rmQueue = null;
     if (await super.onInit() === false || this._localStopped) return false;
     const generation = this._localGeneration;
     const communication = this._communicate;
     const isActive = () => !this._localStopped && generation === this._localGeneration && communication === this._communicate;
+    // Homey may still expose the previous settings when reinit interrupts manual authentication.
+    // Only the replacement instance applies accepted changes. Rejected saves have no effect.
+    let hts2Polling;
+    let resetAuthentication = this.getSetting("Authenticate");
+    if (pendingSettings.length) {
+      const results = await Promise.allSettled(pendingSettings);
+      if (!isActive()) return false;
+      for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+        const changes = result.value;
+        if ("ipAddress" in changes) communication.setIPaddress(changes.ipAddress);
+        if ("hts2Polling" in changes) hts2Polling = changes.hts2Polling;
+        if ("Authenticate" in changes) resetAuthentication = changes.Authenticate;
+      }
+    }
     this._utils.debugLog(this, "RM4 Pro Device onInit called");
     if (this.homey?.app && typeof this.homey.app.registerRfDevice === "function") {
       this.homey.app.registerRfDevice(this);
@@ -207,8 +274,11 @@ class RM4ProDevice extends BroadlinkDevice {
     await this.setCapabilityValue("learningStateRF", false).catch(this.error);
     if (!isActive()) return false;
 
-    this.registerCapabilityListener("learnIRcmd", this.onCapabilityLearnIR.bind(this));
-    this.registerCapabilityListener("learnRFcmd", this.onCapabilityLearnRF.bind(this));
+    if (!this._learningListenersRegistered) {
+      this.registerCapabilityListener("learnIRcmd", this.onCapabilityLearnIR.bind(this));
+      this.registerCapabilityListener("learnRFcmd", this.onCapabilityLearnRF.bind(this));
+      this._learningListenersRegistered = true;
+    }
 
     try {
       this.dataStore = new DataStore(this.getData().mac, this.homey);
@@ -245,19 +315,40 @@ class RM4ProDevice extends BroadlinkDevice {
       }
     });
 
-    // Register polling for temperature and humidity
-
-    if (Number(this.getData().devtype) !== 0xaf8b) {
-      this.pollInterval = setInterval(this.pollTempHumidity.bind(this), 60000); // Poll every 60 seconds
-    }
-
     if (!this.getSetting("key")) {
       this._utils.debugLog(this, `>> Key not known, launching autentification during OnInit <<`);
-      await this.authenticateDevice();
+      try {
+        await runLocal(this, "auth", () => this.authenticateDevice());
+      } catch (error) {
+        if (!isActive()) return false;
+        throw error;
+      }
       if (!isActive()) return false;
     }
-    await this.pollTempHumidity(); // Initial poll
-    if (!isActive()) return false;
+    this._configureClimatePolling(hts2Polling ?? this.getSetting("hts2Polling"));
+    // Clear an interrupted one-shot request after Homey commits the save. Never replay it.
+    if (resetAuthentication) {
+      this._authResetTimer = this.homey.setTimeout(() => {
+        this._authResetTimer = null;
+        if (isActive()) this.setSettings({ Authenticate: false }).catch(this.error);
+      }, 100);
+    }
+  }
+
+  onAdded() {
+    return runLocal(this, "auth", () => super.onAdded());
+  }
+
+  authenticateDevice() {
+    return super.authenticateDevice({ singleAttempt: true, timeout: 5, logPayload: false });
+  }
+
+  onUninit() {
+    this._stopRmTimers();
+    const queue = this._rmQueue;
+    this._rmQueue = null;
+    super.onUninit();
+    return queue?.tail;
   }
 
   async migrateClimateCapabilities() {
@@ -302,6 +393,7 @@ class RM4ProDevice extends BroadlinkDevice {
       return true;
     }
     if (this.learn || this._localStopped) return false;
+    if (this._rmQueue?.pending) throw new Error("RM4 Pro is busy. Try learning again shortly.");
     this._stopLocalLearning();
     const session = this._learningSession();
     this.learnTimeout = setTimeout(() => {
@@ -362,14 +454,80 @@ class RM4ProDevice extends BroadlinkDevice {
    *  @return {Promise<void>}
    */
   async onSettings(event) {
+    const changes = {};
+    for (const key of ["ipAddress", "hts2Polling", "Authenticate"]) {
+      if (event.changedKeys.includes(key)) changes[key] = event.newSettings[key];
+    }
+    if (!Object.keys(changes).length) return this._saveSettings(event);
+    this._pendingConnectionSettings ||= new Set();
+    const save = this._saveSettings(event).then(() => changes);
+    this._pendingConnectionSettings.add(save);
+    try {
+      await save;
+    } finally {
+      this._pendingConnectionSettings.delete(save);
+    }
+  }
+
+  async _saveSettings(event) {
     // A rejected save is not committed by Homey, so the display order it set must not stay in effect.
     const previousSort = this._rcCmdSort;
+    const generation = this._localGeneration;
+    const changeAddress = event.changedKeys.includes("ipAddress");
+    const authenticate = event.changedKeys.includes("Authenticate") && event.newSettings.Authenticate;
     try {
-      return await this._applySettings(event);
+      // Reserve one slot before any command edits. A busy device must reject the entire save.
+      const refresh = changeAddress || authenticate
+        ? await runLocal(this, "settings", async transport => {
+          const saved = await this._applySettings(event);
+          // Once command edits are durable, cancellation only skips the remaining network/UI work.
+          if (this._localStopped || generation !== this._localGeneration) return saved;
+          if (changeAddress) {
+            transport.setIPaddress(event.newSettings.ipAddress);
+            this._rmQueue.retryAt = this._rmQueue.backoff = 0;
+          }
+          if (authenticate) await this._reauthenticate(transport, event.newSettings.ipAddress, generation);
+          return saved;
+        })
+        : await this._applySettings(event);
+      if (this._localStopped || generation !== this._localGeneration) return;
+      if (event.changedKeys.includes("hts2Polling")) this._configureClimatePolling(event.newSettings.hts2Polling);
+      if (refresh) {
+        clearTimeout(this._commandPageTimer);
+        this._commandPageTimer = setTimeout(() => {
+          this._commandPageTimer = null;
+          if (this._localStopped || generation !== this._localGeneration) return;
+          this.fillRcCmdPage(refresh.offset).catch(this.error);
+        }, refresh.delay);
+      }
     } catch (error) {
       this._rcCmdSort = previousSort;
       throw error;
     }
+  }
+
+  async _reauthenticate(transport, ipAddress, generation) {
+    const data = this.getData();
+    const { id, key } = transport;
+    transport.configure({
+      ipAddress,
+      mac: this._utils.hexToArr(data.mac),
+      count: Math.floor(Math.random() * 0xffff),
+      homey: this.homey,
+      deviceType: Number(data.devtype),
+    });
+    const authenticated = await this.authenticateDevice();
+    if (this._localStopped || generation !== this._localGeneration) return;
+    if (authenticated === false) {
+      // A temporary outage must not replace a usable session with factory defaults.
+      transport.id = id;
+      transport.key = key;
+    }
+    process.nextTick(() => {
+      if (!this._localStopped && generation === this._localGeneration) {
+        this.setSettings({ Authenticate: false }).catch(this.error);
+      }
+    });
   }
 
   async _applySettings({ oldSettings, newSettings, changedKeys }) {
@@ -396,12 +554,8 @@ class RM4ProDevice extends BroadlinkDevice {
           this.dataStore.dataArray = restored;
           await this.dataStore.storeCommands();
           const newOffset = parseInt(newSettings.RcCmdPage || newSettings.RcCmdOffset || 0, 10) || 0;
-          setTimeout(() => {
-            this.fillRcCmdPage(newOffset).catch(this.error);
-            this.setSettings({ RcCmdRestore: "" }).catch(this.error);
-          }, 50);
           this._utils.debugLog(this, "Restore completed from RcCmdRestore JSON.");
-          return;
+          return { offset: newOffset, delay: 50 };
         } catch (err) {
           this._utils.debugLog(this, `Restore failed: ${err.message}`);
           throw new Error(`Restore failed: ${err.message}`);
@@ -413,19 +567,11 @@ class RM4ProDevice extends BroadlinkDevice {
       this._rcCmdSort = newSettings.RcCmdSort;
       this._utils.debugLog(this, `RcCmd display order changed to ${newSettings.RcCmdSort}.`);
     }
-    const offsetChanged = changedKeys.some((k) => RC_CMD_VIEW_KEYS.includes(k));
-    const newOffset = parseInt(newSettings.RcCmdPage || newSettings.RcCmdOffset || 0, 10) || 0;
-    if (offsetChanged && changedKeys.every((k) => RC_CMD_VIEW_KEYS.includes(k))) {
-      setTimeout(() => this.fillRcCmdPage(newOffset), 0);
-      this._utils.debugLog(this, "Offset/page/order changed, scheduled RcCmd view refresh.");
-      return;
-    }
+    let refresh = changedKeys.some((k) => RC_CMD_VIEW_KEYS.includes(k));
 
     for (let i = 0; i < changedKeys.length; i++) {
       const key = changedKeys[i];
-      if (RC_CMD_VIEW_KEYS.includes(key)) {
-        continue;
-      }
+      if (!/^RcCmd\d+$/.test(key)) continue;
       const oldName = oldSettings[key] || "";
       const newName = newSettings[key] || "";
 
@@ -441,8 +587,7 @@ class RM4ProDevice extends BroadlinkDevice {
           const renamed = await this.dataStore.renameCommand(oldName, newName);
           if (renamed) {
             this._utils.debugLog(this, `Command renamed from ${oldName} to ${newName}`);
-            const offset = this.getCurrentOffset();
-            setTimeout(() => this.fillRcCmdPage(offset), 0);
+            refresh = true;
           } else {
             this._utils.debugLog(this, `Failed to rename command ${oldName} to ${newName}`);
           }
@@ -450,55 +595,24 @@ class RM4ProDevice extends BroadlinkDevice {
           this._utils.debugLog(this, `Error: No old command found for new command ${newName}`);
           throw new Error(this.homey.__("errors.save_settings_nocmd", { cmd: newName }));
         }
-      } else {
-      if (oldName && oldName.length > 0) {
+      } else if (oldName && oldName.length > 0) {
         await this.dataStore.deleteCommand(oldName);
         this._utils.debugLog(this, `Command ${oldName} deleted.`);
-        const offset = this.getCurrentOffset();
-        setTimeout(() => this.fillRcCmdPage(offset), 0);
+        refresh = true;
       }
-    }
-
-      if (key === "ipAddress" && this._communicate) {
-        this._communicate.setIPaddress(newSettings.ipAddress);
-        this._utils.debugLog(this, `IP Address changed from ${oldSettings.ipAddress} to ${newSettings.ipAddress}`);
-      }
-
-      if (key === "Authenticate" && newName === true) {
-        this._utils.debugLog(this, "Re-authenticating device due to settings change");
-        let deviceData = this.getData();
-        let options = {
-          ipAddress: newSettings.ipAddress,
-          mac: this._utils.hexToArr(deviceData.mac),
-          count: Math.floor(Math.random() * 0xffff),
-          id: null,
-          key: null,
-          homey: this.homey,
-          deviceType: Number(deviceData.devtype),
-        };
-        this._communicate.configure(options);
-        await this.authenticateDevice();
-
-        // Defer resetting the Authenticate setting
-        process.nextTick(async () => {
-          await this.setSettings({ Authenticate: false }).catch((e) => {
-            this._utils.debugLog(this, "Error resetting Authenticate setting:", e.toString());
-          });
-        });
-      }
-    }
-
-    if (offsetChanged) {
-      setTimeout(() => this.fillRcCmdPage(newOffset), 0);
     }
 
     this._utils.debugLog(this, "Settings successfully updated.");
+    if (refresh) return { offset: parseInt(newSettings.RcCmdPage || newSettings.RcCmdOffset || 0, 10) || 0, delay: 0 };
   }
 
   async stopRfLearning(session) {
     session?.assert();
     try {
-      await this._communicate.cancelRFSweep_rm4pro();
+      await runLocal(this, "stop", transport => {
+        session?.assert();
+        return transport.cancelRFSweep_rm4pro();
+      });
     } catch (e) {
       this._utils.debugLog(this, "**> stopRfLearning error : " + e);
     }
@@ -524,6 +638,7 @@ class RM4ProDevice extends BroadlinkDevice {
 
   async startRfLearning(frequencyMHz = 0) {
     if (this.learn || this._localStopped) return true;
+    if (this._rmQueue?.pending || this.learnTimeout) throw new Error("RM4 Pro is busy. Try learning again shortly.");
     let frequencyBytes = this._communicate.encodeRFFrequency_rm4pro(frequencyMHz);
     this._stopLocalLearning();
     this.learn = true;
@@ -604,32 +719,64 @@ class RM4ProDevice extends BroadlinkDevice {
     return false;
   }
 
+  _stopClimatePolling() {
+    if (this._climate?.timer != null) this.homey.clearTimeout(this._climate.timer);
+    this._climate = null;
+  }
+
+  _configureClimatePolling(enabled) {
+    this._stopClimatePolling();
+    if (this._localStopped || Number(this.getData().devtype) === 0xaf8b) return;
+    if (enabled === false) {
+      this.log("RM4 Pro HTS2 polling disabled");
+      return;
+    }
+    const state = this._climate = { interval: POLL_INTERVAL };
+    const tick = async () => {
+      if (state !== this._climate) return;
+      state.timer = null;
+      try {
+        await this.pollTempHumidity();
+      } finally {
+        if (state === this._climate) state.timer = this.homey.setTimeout(tick, state.interval);
+      }
+    };
+    state.timer = this.homey.setTimeout(tick, 0);
+  }
+
   async pollTempHumidity() {
-    // RM Max is paired through this driver but does not use RM4's HTS2 sensor protocol.
-    if (this.getData && Number(this.getData().devtype) === 0xaf8b) return;
-    if (this._localStopped || this._climatePolling) return;
-    this._climatePolling = true;
-    const generation = this._localGeneration;
-    const communication = this._communicate;
+    const state = this._climate;
+    if (this._localStopped || state === null || Number(this.getData?.().devtype) === 0xaf8b) return;
+    // Drop background work instead of queueing it behind commands or interrupting learning.
+    if (this.learn || this.learnTimeout || this._rmQueue?.pending || Date.now() < this._rmQueue?.retryAt) return;
+    const active = () => !this._localStopped && state === this._climate;
     try {
-      const { temperature, humidity } = await communication.checkTempHumidity_rm4pro();
-      this._assertLocalOperation?.(generation, communication);
+      const { temperature, humidity } = await runLocal(this, "poll", transport => {
+        if (!active()) throw new Error("HTS2 polling cancelled");
+        return transport.checkTempHumidity_rm4pro();
+      });
+      if (!active()) return;
       const tempValue = temperature[0] + temperature[1] / 100;
       const humidityValue = humidity[0] + humidity[1] / 100;
-
-      await this.setCapabilityValue("measure_temperature", tempValue).catch(this.error);
-      this._assertLocalOperation?.(generation, communication);
-      await this.setCapabilityValue("measure_humidity", humidityValue).catch(this.error);
-      this._assertLocalOperation?.(generation, communication);
-      await this.setCapabilityValue("measure_temperature_rm4", tempValue).catch(this.error);
-      this._assertLocalOperation?.(generation, communication);
-      await this.setCapabilityValue("measure_humidity_rm4", humidityValue).catch(this.error);
-
-      this._utils.debugLog(this, `Polled Temperature: ${tempValue} °C, Humidity: ${humidityValue} %`);
+      if (tempValue === 0 && humidityValue === 0) throw new Error("All-zero HTS2 reading. Check the sensor cable");
+      if (state && state.interval !== POLL_INTERVAL) {
+        state.interval = POLL_INTERVAL;
+        this.log("RM4 Pro HTS2 readings restored");
+      }
+      for (const [capability, value] of [
+        ["measure_temperature", tempValue], ["measure_humidity", humidityValue],
+        ["measure_temperature_rm4", tempValue], ["measure_humidity_rm4", humidityValue],
+      ]) {
+        if (!active()) return;
+        await this.setCapabilityValue(capability, value).catch(this.error);
+      }
     } catch (err) {
+      if (!active()) return;
+      if (state && state.interval < MAX_POLL_INTERVAL) {
+        state.interval = Math.min(MAX_POLL_INTERVAL, state.interval * 2);
+        this.log(`RM4 Pro HTS2 retry in ${state.interval / 1000} s (${err.message})`);
+      }
       this._utils.debugLog(this, `Error polling temperature and humidity: ${err.message}`);
-    } finally {
-      this._climatePolling = false;
     }
   }
 

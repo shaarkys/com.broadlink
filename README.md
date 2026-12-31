@@ -24,6 +24,12 @@ Others might follow...
 
 BroadLink EU cloud drivers also support [email verification-code sign-in and Repair](docs/email-code-sign-in.md).
 
+## Local RM4 Pro
+
+If you use a regular USB cable, turn off **Read the HTS2 sensor** in the device settings. This stops temperature and humidity requests. Device Lock checks continue independently. With polling enabled, the app checks once a minute and gradually waits up to 15 minutes after missing or all-zero readings. It keeps the last valid measurements.
+
+Local IR and RF commands run one at a time. If the RM4 Pro does not acknowledge a command within five seconds, Homey reports a failure. The app does not resend it because the remote may already have transmitted it. Wait for the pause shown in the error message before trying another command.
+
 # Debug and Error log
 
 In the application settings, there are 2 flags to enable logging: Debug and Sentry.
