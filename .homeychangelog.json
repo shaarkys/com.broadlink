@@ -253,5 +253,8 @@
   },
   "3.1.92": {
     "en": "Improved security by restricting command storage access to registered devices and removing the network-accessible debugging interface."
+  },
+  "3.1.93": {
+    "en": "Improved local RM4 Pro reliability by queuing IR and RF commands, preventing duplicate sends after timeouts, and reducing network traffic during outages. You can now turn off temperature and humidity polling if you don’t use an HTS2 sensor. Existing commands, Flows, and independent Device Lock checks are preserved."
   }
 }
