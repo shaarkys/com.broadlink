@@ -256,5 +256,8 @@
   },
   "3.1.93": {
     "en": "Improved local RM4 Pro reliability by queuing IR and RF commands, preventing duplicate sends after timeouts, and reducing network traffic during outages. You can now turn off temperature and humidity polling if you don’t use an HTS2 sensor. Existing commands, Flows, and independent Device Lock checks are preserved."
+  },
+  "3.1.94": {
+    "en": "Added an optional \"Keep connected without internet\" setting for local RM3 Mini, RM4 Mini and RM4 Pro devices. Turn it on if your device has no internet access and loses Wi-Fi about every 3 minutes. It is off by default. Results may vary by model and firmware."
   }
 }
