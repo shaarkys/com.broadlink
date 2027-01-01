@@ -12,6 +12,7 @@
       "label": { "en": "Maintainance", "nl": "Onderhoud" },
       "children": [
         { "$extends": "authenticate" },
+        { "$extends": "keepAlive" },
         {
           "id": "hts2Polling",
           "type": "checkbox",

@@ -1,0 +1,10 @@
+{
+	"id": "keepAlive",
+	"type": "checkbox",
+	"value": false,
+	"label": { "en": "Keep connected without internet", "nl": "Verbonden houden zonder internet" },
+	"hint": {
+		"en": "Turn this on only if the device has no internet access and loses Wi-Fi about every 3 minutes. Homey then regularly sends it a small local message to keep it connected.",
+		"nl": "Schakel dit alleen in als het apparaat geen internettoegang heeft en ongeveer elke 3 minuten de wifi-verbinding verliest. Homey stuurt dan regelmatig een klein lokaal bericht om het verbonden te houden."
+	}
+}

@@ -31,8 +31,22 @@
       "template": "add_devices"
     }
   ],
-  "$extends": [
-    "rm.settings"
+  "settings": [
+    { "$extends": "RcCmdGroup" },
+    { "$extends": "RcCmdBackupGroup" },
+    {
+      "type": "group",
+      "label": { "en": "Address", "nl": "Adres" },
+      "children": [{ "$extends": "ipaddress" }]
+    },
+    {
+      "type": "group",
+      "label": { "en": "Maintainance", "nl": "Onderhoud" },
+      "children": [
+        { "$extends": "authenticate" },
+        { "$extends": "keepAlive" }
+      ]
+    }
   ],
   "$flow": {
     "triggers": [

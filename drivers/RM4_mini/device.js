@@ -23,6 +23,8 @@ const DataStore = require("../../lib/DataStore.js");
 const { RC_CMD_VIEW_KEYS, sortCommandNames } = require("../../lib/CommandOrder");
 
 class RM4miniDevice extends BroadlinkDevice {
+  get keepAliveProfile() { return "rm4"; }
+
   /**
    * Store the given name at the first available place in settings.
    * i.e. look for an entry 'RcCmd.' (where . is integer >= 0)
@@ -441,7 +443,8 @@ class RM4miniDevice extends BroadlinkDevice {
     // A rejected save is not committed by Homey, so the display order it set must not stay in effect.
     const previousSort = this._rcCmdSort;
     try {
-      return await this._applySettings(event);
+      await this._applySettings(event);
+      if (event.changedKeys.includes("keepAlive") && !this._localStopped) this.configureKeepAlive(event.newSettings.keepAlive);
     } catch (error) {
       this._rcCmdSort = previousSort;
       throw error;

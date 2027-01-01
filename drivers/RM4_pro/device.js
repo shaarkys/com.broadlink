@@ -69,6 +69,8 @@ async function runLocal(device, kind, operation) {
 }
 
 class RM4ProDevice extends BroadlinkDevice {
+  get keepAliveProfile() { return "rm4"; }
+
   /**
    * Store the given name at the first available place in settings.
    * i.e. look for an entry 'RcCmd.' (where . is integer >= 0)
@@ -216,6 +218,7 @@ class RM4ProDevice extends BroadlinkDevice {
         const changes = result.value;
         if ("ipAddress" in changes) communication.setIPaddress(changes.ipAddress);
         if ("hts2Polling" in changes) hts2Polling = changes.hts2Polling;
+        if ("keepAlive" in changes) this.configureKeepAlive(changes.keepAlive);
         if ("Authenticate" in changes) resetAuthentication = changes.Authenticate;
       }
     }
@@ -455,7 +458,7 @@ class RM4ProDevice extends BroadlinkDevice {
    */
   async onSettings(event) {
     const changes = {};
-    for (const key of ["ipAddress", "hts2Polling", "Authenticate"]) {
+    for (const key of ["ipAddress", "hts2Polling", "keepAlive", "Authenticate"]) {
       if (event.changedKeys.includes(key)) changes[key] = event.newSettings[key];
     }
     if (!Object.keys(changes).length) return this._saveSettings(event);
@@ -492,6 +495,7 @@ class RM4ProDevice extends BroadlinkDevice {
         : await this._applySettings(event);
       if (this._localStopped || generation !== this._localGeneration) return;
       if (event.changedKeys.includes("hts2Polling")) this._configureClimatePolling(event.newSettings.hts2Polling);
+      if (event.changedKeys.includes("keepAlive")) this.configureKeepAlive(event.newSettings.keepAlive);
       if (refresh) {
         clearTimeout(this._commandPageTimer);
         this._commandPageTimer = setTimeout(() => {

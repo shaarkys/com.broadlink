@@ -3187,6 +3187,37 @@
       ]
     },
     {
+      "id": "RM3_mini",
+      "name": {
+        "en": "RM3 Mini & Mini Red",
+        "nl": "RM3 Mini & Mini Red"
+      },
+      "images": {
+        "large": "./drivers/RM3_mini/assets/images/large.jpg",
+        "small": "./drivers/RM3_mini/assets/images/small.jpg"
+      },
+      "class": "other",
+      "capabilities": [
+        "learnIRcmd",
+        "learningState",
+        "device_lock_state"
+      ],
+      "pair": [
+        {
+          "id": "start"
+        },
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
       "settings": [
         {
           "id": "RcCmdGroup",
@@ -3727,39 +3758,21 @@
                 "en": "Re-authenticate device",
                 "nl": "Apparaat opnieuw authenticeren"
               }
+            },
+            {
+              "id": "keepAlive",
+              "type": "checkbox",
+              "value": false,
+              "label": {
+                "en": "Keep connected without internet",
+                "nl": "Verbonden houden zonder internet"
+              },
+              "hint": {
+                "en": "Turn this on only if the device has no internet access and loses Wi-Fi about every 3 minutes. Homey then regularly sends it a small local message to keep it connected.",
+                "nl": "Schakel dit alleen in als het apparaat geen internettoegang heeft en ongeveer elke 3 minuten de wifi-verbinding verliest. Homey stuurt dan regelmatig een klein lokaal bericht om het verbonden te houden."
+              }
             }
           ]
-        }
-      ],
-      "id": "RM3_mini",
-      "name": {
-        "en": "RM3 Mini & Mini Red",
-        "nl": "RM3 Mini & Mini Red"
-      },
-      "images": {
-        "large": "./drivers/RM3_mini/assets/images/large.jpg",
-        "small": "./drivers/RM3_mini/assets/images/small.jpg"
-      },
-      "class": "other",
-      "capabilities": [
-        "learnIRcmd",
-        "learningState",
-        "device_lock_state"
-      ],
-      "pair": [
-        {
-          "id": "start"
-        },
-        {
-          "id": "list_devices",
-          "template": "list_devices",
-          "navigation": {
-            "next": "add_devices"
-          }
-        },
-        {
-          "id": "add_devices",
-          "template": "add_devices"
         }
       ]
     },
@@ -3813,6 +3826,37 @@
       ]
     },
     {
+      "id": "RM4_mini",
+      "name": {
+        "en": "RM4 Mini / RM5 Plus",
+        "nl": "RM4 Mini / RM5 Plus"
+      },
+      "images": {
+        "large": "./drivers/RM4_mini/assets/images/large.jpg",
+        "small": "./drivers/RM4_mini/assets/images/small.jpg"
+      },
+      "class": "other",
+      "capabilities": [
+        "learnIRcmd",
+        "learningState",
+        "device_lock_state"
+      ],
+      "pair": [
+        {
+          "id": "start"
+        },
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
       "settings": [
         {
           "id": "RcCmdGroup",
@@ -4353,39 +4397,21 @@
                 "en": "Re-authenticate device",
                 "nl": "Apparaat opnieuw authenticeren"
               }
+            },
+            {
+              "id": "keepAlive",
+              "type": "checkbox",
+              "value": false,
+              "label": {
+                "en": "Keep connected without internet",
+                "nl": "Verbonden houden zonder internet"
+              },
+              "hint": {
+                "en": "Turn this on only if the device has no internet access and loses Wi-Fi about every 3 minutes. Homey then regularly sends it a small local message to keep it connected.",
+                "nl": "Schakel dit alleen in als het apparaat geen internettoegang heeft en ongeveer elke 3 minuten de wifi-verbinding verliest. Homey stuurt dan regelmatig een klein lokaal bericht om het verbonden te houden."
+              }
             }
           ]
-        }
-      ],
-      "id": "RM4_mini",
-      "name": {
-        "en": "RM4 Mini / RM5 Plus",
-        "nl": "RM4 Mini / RM5 Plus"
-      },
-      "images": {
-        "large": "./drivers/RM4_mini/assets/images/large.jpg",
-        "small": "./drivers/RM4_mini/assets/images/small.jpg"
-      },
-      "class": "other",
-      "capabilities": [
-        "learnIRcmd",
-        "learningState",
-        "device_lock_state"
-      ],
-      "pair": [
-        {
-          "id": "start"
-        },
-        {
-          "id": "list_devices",
-          "template": "list_devices",
-          "navigation": {
-            "next": "add_devices"
-          }
-        },
-        {
-          "id": "add_devices",
-          "template": "add_devices"
         }
       ]
     },
@@ -4978,6 +5004,19 @@
               "label": {
                 "en": "Re-authenticate device",
                 "nl": "Apparaat opnieuw authenticeren"
+              }
+            },
+            {
+              "id": "keepAlive",
+              "type": "checkbox",
+              "value": false,
+              "label": {
+                "en": "Keep connected without internet",
+                "nl": "Verbonden houden zonder internet"
+              },
+              "hint": {
+                "en": "Turn this on only if the device has no internet access and loses Wi-Fi about every 3 minutes. Homey then regularly sends it a small local message to keep it connected.",
+                "nl": "Schakel dit alleen in als het apparaat geen internettoegang heeft en ongeveer elke 3 minuten de wifi-verbinding verliest. Homey stuurt dan regelmatig een klein lokaal bericht om het verbonden te houden."
               }
             },
             {

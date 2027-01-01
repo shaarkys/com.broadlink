@@ -30,6 +30,12 @@ If you use a regular USB cable, turn off **Read the HTS2 sensor** in the device 
 
 Local IR and RF commands run one at a time. If the RM4 Pro does not acknowledge a command within five seconds, Homey reports a failure. The app does not resend it because the remote may already have transmitted it. Wait for the pause shown in the error message before trying another command.
 
+## Local RM3 Mini, RM4 Mini and RM4 Pro without internet
+
+Some BroadLink firmware leaves Wi-Fi about every three minutes when it cannot reach the BroadLink cloud. If you block internet access and see this, turn on **Keep connected without internet** in the device settings. It is off by default. Homey then sends a small local message every 15 seconds (RM4) or every 60 seconds (RM3 Mini). The device does not confirm these messages, so check its Wi-Fi uptime in your router.
+
+On RM4 devices, the message also sets the device clock to UTC. This may affect timers saved in the BroadLink app. Not all models and firmware versions have been tested.
+
 # Debug and Error log
 
 In the application settings, there are 2 flags to enable logging: Debug and Sentry.
